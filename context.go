@@ -530,11 +530,11 @@ func (c *Context) trace(node *Node) (err error) { //nolint: gocyclo
 
 	flags := []*Flag{}
 	flagNode := node
-	if node.DefaultCmd != nil && node.DefaultCmd.Tag.Default == "withargs" {
-		// Add flags of the default command if the current node has one
-		// and that default command allows args / flags without explicitly
-		// naming the command on the CLI.
-		flagNode = node.DefaultCmd
+	// Add flags of the default command if the current node has one
+	// and that default command allows args / flags without explicitly
+	// naming the command on the CLI. The default command may have one too.
+	for flagNode.DefaultCmd != nil && flagNode.DefaultCmd.Tag.Default == "withargs" {
+		flagNode = flagNode.DefaultCmd
 	}
 	for _, group := range flagNode.AllFlags(false) {
 		flags = append(flags, group...)
@@ -730,8 +730,10 @@ func (c *Context) checkDefaultCmdFlags(node, selected *Node) error {
 		return nil
 	}
 	defaultFlags := map[*Flag]bool{}
-	for _, flag := range defaultCmd.Flags {
-		defaultFlags[flag] = true
+	for cmd := defaultCmd; cmd != nil && cmd.Tag.Default == "withargs"; cmd = cmd.DefaultCmd {
+		for _, flag := range cmd.Flags {
+			defaultFlags[flag] = true
+		}
 	}
 	for _, path := range c.Path {
 		if path.Flag != nil && defaultFlags[path.Flag] {
@@ -754,11 +756,12 @@ func (c *Context) maybeSelectDefault(flags []*Flag, node *Node) error {
 			return nil
 		}
 	}
-	if node.DefaultCmd != nil {
+	// A default command may have a default command of its own.
+	for cmd := node.DefaultCmd; cmd != nil; cmd = cmd.DefaultCmd {
 		c.Path = append(c.Path, &Path{
-			Parent:    node.DefaultCmd,
-			Command:   node.DefaultCmd,
-			Flags:     node.DefaultCmd.Flags,
+			Parent:    cmd,
+			Command:   cmd,
+			Flags:     cmd.Flags,
 			remainder: c.scan.PeekAll(),
 		})
 	}
