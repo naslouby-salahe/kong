@@ -162,18 +162,23 @@ func (n *Node) Summary() string {
 	}
 	args := []string{}
 	optional := 0
+	passthrough := false
 	for _, arg := range n.Positional {
 		argSummary := arg.Summary()
+		if arg.Passthrough {
+			passthrough = true
+		}
 		if arg.Tag.Optional {
 			optional++
 			argSummary = strings.TrimRight(argSummary, "]")
 		}
 		args = append(args, argSummary)
 	}
+	arguments := ""
 	if len(args) != 0 {
-		summary += " " + strings.Join(args, " ") + strings.Repeat("]", optional)
+		arguments = " " + strings.Join(args, " ") + strings.Repeat("]", optional)
 	} else if len(n.Children) > 0 {
-		summary += " <command>"
+		arguments = " <command>"
 	}
 	allFlags := n.Flags
 	if n.Parent != nil {
@@ -184,11 +189,13 @@ func (n *Node) Summary() string {
 			continue
 		}
 		if !flag.Required {
-			summary += " [flags]"
-			break
+			if passthrough {
+				return summary + " [flags]" + arguments
+			}
+			return summary + arguments + " [flags]"
 		}
 	}
-	return summary
+	return summary + arguments
 }
 
 // FlagSummary for the node.

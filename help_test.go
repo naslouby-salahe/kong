@@ -63,6 +63,24 @@ Flags:
 	assert.Equal(t, expected, w.String())
 }
 
+func TestHelpPassthroughArgs(t *testing.T) {
+	var cli struct {
+		Verbose bool
+		Command string   `arg`
+		Args    []string `arg passthrough optional`
+	}
+	app := mustNew(t, &cli, kong.Name("test-app"))
+	assert.Equal(t, "[flags] <command> [<args> ...]", strings.TrimSpace(app.Model.Summary()))
+}
+
+func TestHelpPassthroughArgsWithoutFlags(t *testing.T) {
+	var cli struct {
+		Args []string `arg passthrough optional`
+	}
+	app := mustNew(t, &cli, kong.Name("test-app"))
+	assert.Equal(t, "[<args> ...]", strings.TrimSpace(app.Model.Summary()))
+}
+
 func TestHelp(t *testing.T) {
 	var cli struct {
 		String   string         `help:"A string flag."`
